@@ -91,4 +91,20 @@ class ApprovalTest extends HumHubDbTestCase
 
         return $user;
     }
+
+    public function testUserInSeveralManagedGroupsIsCountedOnce()
+    {
+        $this->becomeUser('User2');
+        $manager = Yii::$app->user->getIdentity();
+        $count = UserApprovalSearch::getUserApprovalCount();
+        $this->assertGreaterThan(0, $count);
+
+        $user = User::find()->where(['user.status' => User::STATUS_NEED_APPROVAL])->administrableBy($manager)->one();
+        $group = new Group(['name' => 'Second managed group']);
+        $this->assertTrue($group->save());
+        $group->addUser($manager, true);
+        $group->addUser($user);
+
+        $this->assertEquals($count, UserApprovalSearch::getUserApprovalCount());
+    }
 }

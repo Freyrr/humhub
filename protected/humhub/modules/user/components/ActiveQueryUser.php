@@ -192,9 +192,11 @@ class ActiveQueryUser extends AbstractActiveQueryContentContainer
     public function administrableBy(User $user)
     {
         if (!(new PermissionManager(['subject' => $user]))->can([ManageUsers::class])) {
-            $this->innerJoin(GroupUser::tableName(), User::tableName() . '.id = ' . GroupUser::tableName() . '.user_id')
+            // No join, because a user can be a member of several groups of the manager
+            $this->andWhere(['IN', User::tableName() . '.id', GroupUser::find()
+                ->select(GroupUser::tableName() . '.user_id')
                 ->innerJoin(Group::tableName(), Group::tableName() . '.id = ' . GroupUser::tableName() . '.group_id')
-                ->andWhere(GroupSearch::getGroupManagerQueryCondition($user));
+                ->where(GroupSearch::getGroupManagerQueryCondition($user))]);
         }
 
         return $this;
