@@ -22,7 +22,7 @@ class LogsSettingsForm extends Model
         parent::init();
 
         $settingsManager = Yii::$app->settings;
-        $this->logsDateLimit = $settingsManager->get('logsDateLimit');
+        $this->logsDateLimit = $settingsManager->get('logsDateLimit', '-1 week');
     }
 
     /**

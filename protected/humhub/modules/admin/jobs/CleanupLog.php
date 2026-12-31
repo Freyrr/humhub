@@ -10,6 +10,7 @@ namespace humhub\modules\admin\jobs;
 
 use humhub\modules\queue\ActiveJob;
 use humhub\modules\admin\models\Log;
+use Yii;
 
 /**
  * CleanupLog deletes older log records from log table
@@ -20,7 +21,7 @@ use humhub\modules\admin\models\Log;
 class CleanupLog extends ActiveJob
 {
     /**
-     * @var int seconds before delete old log messages
+     * @var int seconds before delete old log messages, if no maximum age is configured
      */
     public $cleanupInterval = 60 * 60 * 24 * 7;
 
@@ -29,7 +30,20 @@ class CleanupLog extends ActiveJob
      */
     public function run()
     {
-        Log::deleteAll(['<', 'log_time', time() - $this->cleanupInterval]);
+        $dateLimit = Yii::$app->settings->get('logsDateLimit');
+
+        if ($dateLimit === null) {
+            $timeLimit = time() - $this->cleanupInterval;
+        } elseif ($dateLimit === '') {
+            // Never delete old log messages
+            return;
+        } else {
+            $timeLimit = strtotime((string)$dateLimit);
+        }
+
+        if ($timeLimit !== false) {
+            Log::deleteAll(['<', 'log_time', $timeLimit]);
+        }
     }
 
 }
