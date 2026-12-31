@@ -105,7 +105,7 @@ humhub.module('space.chooser', function (module, require, $) {
 
     SpaceChooser.prototype.initMessageCounters = function () {
         $('[data-space-guid] [data-message-count]').each(function () {
-            $(this).toggle($(this).data('message-count') > 0);
+            $(this).toggleClass('d-none', !($(this).data('message-count') > 0));
         });
     }
 
@@ -249,12 +249,12 @@ humhub.module('space.chooser', function (module, require, $) {
             var itemText = $item.text().toLowerCase();
 
             // Show only space items where a keyword is searched
-            if (itemText.search(input) >= 0) {
+            if (itemText.indexOf(input) >= 0) {
                 $item.removeClass('d-none');
                 // Display space tags only if a keyword is searched inside the tags
                 var $spaceTags = $item.find('.space-tags');
                 if ($spaceTags.length) {
-                    $spaceTags.toggle($spaceTags.text().toLowerCase().search(input) >= 0);
+                    $spaceTags.toggleClass('d-none', $spaceTags.text().toLowerCase().indexOf(input) < 0);
                 }
             } else {
                 $item.addClass('d-none'); // Do not use hide() because the d-flex class is set in Bootstrap CSS to flex !important
@@ -362,7 +362,7 @@ humhub.module('space.chooser', function (module, require, $) {
         // Clear all non member and non following spaces
         this.$chooser.find(SELECTOR_ITEM_REMOTE).each(function () {
             var $this = $(this);
-            if (!input || !input.length || $this.find('.space-name').text().toLowerCase().search(input) < 0) {
+            if (!input || !input.length || $this.find('.space-name').text().toLowerCase().indexOf(input) < 0) {
                 $this.remove();
             }
         });
@@ -453,7 +453,7 @@ humhub.module('space.chooser', function (module, require, $) {
             if (count) {
                 $messageCount.text(count);
             } else {
-                $messageCount.fadeOut('fast');
+                $messageCount.addClass('d-none').data('message-count', 0);
             }
         }
     };
