@@ -2,6 +2,7 @@
 
 namespace tests\codeception\unit;
 
+use humhub\modules\friendship\models\Friendship;
 use humhub\modules\user\components\PeopleQuery;
 use humhub\modules\user\models\ProfileField;
 use humhub\modules\user\models\User;
@@ -63,6 +64,33 @@ class PeopleFiltersTest extends HumHubDbTestCase
         $this->assertEquals(['Peter'], $this->getFilterOptions('fields[firstname]', $peopleFilters));
         $this->assertEquals(['Tester'], $this->getFilterOptions('fields[lastname]', $peopleFilters));
         $this->assertEquals(['' => 'Any', 2 => 'Users'], $this->getFilterOptions('groupId', $peopleFilters));
+    }
+
+    public function testPendingFriendsWithOtherFriendships()
+    {
+        $this->becomeUser('User1');
+        Yii::$app->getModule('friendship')->settings->set('enable', 1);
+        Friendship::deleteAll();
+
+        // The current user sent a request to User2, who is already a friend of User3
+        foreach ([[2, 3], [3, 4], [4, 3]] as [$userId, $friendId]) {
+            (new Friendship(['user_id' => $userId, 'friend_user_id' => $friendId]))->save();
+        }
+
+        $this->assertEquals([3], $this->getUserIdsByConnection('pending_friends'));
+        $this->assertEquals([], $this->getUserIdsByConnection('friends'));
+
+        // The request was accepted
+        (new Friendship(['user_id' => 3, 'friend_user_id' => 2]))->save();
+        $this->assertEquals([], $this->getUserIdsByConnection('pending_friends'));
+        $this->assertEquals([3], $this->getUserIdsByConnection('friends'));
+    }
+
+    private function getUserIdsByConnection(string $connection): array
+    {
+        $query = new PeopleQuery(['defaultFilters' => ['connection' => $connection]]);
+
+        return array_map(fn(User $user) => $user->id, $query->all());
     }
 
     private function getFilterOptions(string $filterKey, PeopleFilters $peopleFilters): array

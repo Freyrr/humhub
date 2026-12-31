@@ -212,7 +212,10 @@ class PeopleQuery extends ActiveQueryUser
 
         return $this->innerJoin('user_friendship AS uf_current', 'uf_current.friend_user_id = user.id')
             ->andWhere(['uf_current.user_id' => Yii::$app->user->id])
-            ->leftJoin('user_friendship AS uf_friend', 'uf_friend.user_id = user.id')
+            ->leftJoin(
+                'user_friendship AS uf_friend',
+                'uf_friend.user_id = user.id AND uf_friend.friend_user_id = uf_current.user_id',
+            )
             ->andWhere(['IS', 'uf_friend.friend_user_id', new Expression('NULL')]);
     }
 
