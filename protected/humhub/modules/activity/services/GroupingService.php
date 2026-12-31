@@ -5,6 +5,7 @@ namespace humhub\modules\activity\services;
 use humhub\modules\activity\components\ActiveQueryActivity;
 use humhub\modules\activity\components\BaseActivity;
 use humhub\modules\activity\models\Activity;
+use humhub\modules\user\components\ActiveQueryUser;
 use humhub\modules\user\models\User;
 use yii\db\Expression;
 
@@ -31,24 +32,39 @@ final class GroupingService
         }
 
         if (!$this->_groupedUsers) {
-            $this->_groupedUsers = User::find()->visible()
-                ->leftJoin('activity', 'user.id=activity.created_by')
-                ->andWhere(['activity.grouping_key' => $this->activity->record->grouping_key])
-                // The activity's own author is named separately by the sentence
-                // (`BaseActivity::formatDisplayNames()`), so they are not one of the "others" -
-                // excluding only the activity RECORD would still list them again through any
-                // second activity of theirs in the same group.
-                ->andWhere(['!=', 'activity.created_by', $this->activity->user->id])
-                ->andWhere(['!=', 'activity.created_by', $currentUser->id ?? 0])
-                // One row per person, however many activities they contributed: the sentence
-                // counts people ("and 3 more"), not activities.
-                ->groupBy('user.id')
+            $this->_groupedUsers = $this->getOtherGroupedUsersQuery($currentUser)
                 ->orderBy([new Expression('MAX(activity.id) DESC')])
                 ->limit(5)
                 ->all();
         }
 
         return $this->_groupedUsers;
+    }
+
+    /**
+     * Returns the number of all other users of the group, while `getOtherGroupedUsers()` is limited to the latest ones.
+     *
+     * @since 1.19.7
+     */
+    public function getOtherGroupedUsersCount(?User $currentUser = null): int
+    {
+        return $this->groupQuery ? (int)$this->getOtherGroupedUsersQuery($currentUser)->count() : 0;
+    }
+
+    private function getOtherGroupedUsersQuery(?User $currentUser): ActiveQueryUser
+    {
+        return User::find()->visible()
+            ->leftJoin('activity', 'user.id=activity.created_by')
+            ->andWhere(['activity.grouping_key' => $this->activity->record->grouping_key])
+            // The activity's own author is named separately by the sentence
+            // (`BaseActivity::formatDisplayNames()`), so they are not one of the "others" -
+            // excluding only the activity RECORD would still list them again through any
+            // second activity of theirs in the same group.
+            ->andWhere(['!=', 'activity.created_by', $this->activity->user->id])
+            ->andWhere(['!=', 'activity.created_by', $currentUser->id ?? 0])
+            // One row per person, however many activities they contributed: the sentence
+            // counts people ("and 3 more"), not activities.
+            ->groupBy('user.id');
     }
 
     /**

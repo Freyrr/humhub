@@ -88,7 +88,8 @@ abstract class BaseActivity extends BaseObject
             return '';
         }
 
-        $otherUsers = $this->getGroupingService()->getOtherGroupedUsers(Yii::$app->user?->getIdentity());
+        $currentUser = Yii::$app->user?->getIdentity();
+        $otherUsers = $this->getGroupingService()->getOtherGroupedUsers($currentUser);
 
         if (count($otherUsers) === 0) {
             // A group of one person's own activities, or one whose only other participant is
@@ -113,7 +114,7 @@ abstract class BaseActivity extends BaseObject
                 [
                     'displayName1' => $formatter($this->user->displayName),
                     'displayName2' => $formatter($otherUsers[0]->displayName),
-                    'count' => count($otherUsers) - 1,
+                    'count' => $this->getGroupingService()->getOtherGroupedUsersCount($currentUser) - 1,
                 ],
             );
         }

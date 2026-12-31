@@ -17,6 +17,7 @@ use humhub\modules\like\activities\LikeActivity;
 use humhub\modules\like\services\LikeService;
 use humhub\modules\post\models\Post;
 use humhub\modules\space\models\Space;
+use humhub\modules\user\models\User;
 use tests\codeception\_support\HumHubDbTestCase;
 use Yii;
 use yii\db\Expression;
@@ -90,6 +91,40 @@ class GroupingTest extends HumHubDbTestCase
         // And a user with several activities is one person, named once.
         $this->assertSame(array_values(array_unique($names)), $names);
         $this->assertCount(1, $others);
+    }
+
+    public function testGroupedNamesCountAllUsers()
+    {
+        $post = Post::findOne(['id' => 1]);
+        $this->becomeUser('User2');
+        ActivityManager::dispatch(TestGroupedNamesActivity::class, $post);
+        $latest = ActivityManager::dispatch(TestGroupedNamesActivity::class, $post);
+
+        // 8 people in the same group
+        $template = Activity::findOne($latest->record->id)->getAttributes(null, ['id']);
+        for ($i = 1; $i <= 7; $i++) {
+            $user = new User(['username' => 'grouped' . $i, 'email' => 'grouped' . $i . '@example.com', 'status' => User::STATUS_ENABLED]);
+            $user->save(false);
+            $activity = new Activity($template);
+            $activity->save(false);
+            $activity->updateAttributes(['created_by' => $user->id]);
+        }
+        Activity::updateAll(
+            ['grouping_key' => $latest->record->id],
+            ['class' => TestGroupedNamesActivity::class],
+        );
+
+        $this->becomeUser('Admin');
+        $record = Activity::find()
+            ->enableGrouping()
+            ->andWhere(['activity.class' => TestGroupedNamesActivity::class])
+            ->one();
+        $entry = ActivityManager::load($record);
+
+        $this->assertEquals(7, $entry->getGroupingService()->getOtherGroupedUsersCount());
+        $this->assertCount(5, $entry->getGroupingService()->getOtherGroupedUsers());
+        // Two names and 6 more
+        $this->assertStringContainsString('and 6 more', $entry->asMailText());
     }
 
     public function testAGroupOfOnePersonStillNamesThem()
