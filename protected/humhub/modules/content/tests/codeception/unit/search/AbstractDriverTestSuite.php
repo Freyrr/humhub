@@ -179,6 +179,8 @@ abstract class AbstractDriverTestSuite extends HumHubDbTestCase
 
         $request->topic = [$topic1->id, $topic2->id];
         $this->assertCount(3, $this->searchDriver->search($request)->results);
+        // One of the contents has both topics, but must be counted once
+        $this->assertEquals(3, $this->searchDriver->search($request)->pagination->totalCount);
 
         $request->topic = [$topic2->id];
         $this->assertCount(2, $this->searchDriver->search($request)->results);

@@ -11,6 +11,7 @@ namespace humhub\modules\content\search\driver;
 use humhub\libs\SearchQuery;
 use humhub\modules\content\models\Content;
 use humhub\modules\content\models\ContentFulltext;
+use humhub\modules\content\models\ContentTagRelation;
 use humhub\modules\content\models\ContentTag;
 use humhub\modules\content\search\ResultSet;
 use humhub\modules\content\search\SearchRequest;
@@ -102,8 +103,10 @@ class MysqlDriver extends AbstractDriver
         }
 
         if (!empty($request->topic)) {
-            $query->leftJoin('content_tag_relation', 'content_tag_relation.content_id = content.id')
-                ->andWhere(['IN', 'content_tag_relation.tag_id', $request->topic]);
+            // No join, because a content with several of the topics would be found several times
+            $query->andWhere(['IN', 'content.id', ContentTagRelation::find()
+                ->select('content_id')
+                ->where(['IN', 'tag_id', $request->topic])]);
         }
 
         if (!empty($request->author)) {
