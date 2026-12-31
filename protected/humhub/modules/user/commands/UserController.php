@@ -139,16 +139,17 @@ class UserController extends Controller
         if ($this->full) {
             // Delete all contributions of the user
             $model->deleteContributions = true;
+        }
 
-            if ($this->force) {
-                // Delete all spaces which are owned by the user
-                $model->deleteSpaces = true;
-            } elseif (count(MembershipHelper::getOwnSpaces($user)) !== 0) {
-                $this->stderr(
-                    "Could not delete user which is owner of Spaces! (Use --force option to delete its space as well.)\n\n",
-                );
-                return ExitCode::UNSPECIFIED_ERROR;
-            }
+        if ($this->force) {
+            // Delete all spaces which are owned by the user
+            $model->deleteSpaces = true;
+        } elseif (count(MembershipHelper::getOwnSpaces($user)) !== 0) {
+            // There is no current user in the console who could become the new owner
+            $this->stderr(
+                "Could not delete user which is owner of Spaces! (Use --force option to delete its space as well.)\n\n",
+            );
+            return ExitCode::UNSPECIFIED_ERROR;
         }
 
         if (!$model->performDelete()) {
