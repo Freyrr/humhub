@@ -12,6 +12,8 @@ use DateTime;
 use DateTimeZone;
 use humhub\modules\content\models\Content;
 use humhub\modules\queue\ActiveJob;
+use Throwable;
+use Yii;
 
 class PublishScheduledContents extends ActiveJob
 {
@@ -29,7 +31,12 @@ class PublishScheduledContents extends ActiveJob
             ->all();
 
         foreach ($contents as $content) {
-            $content->getStateService()->publish();
+            try {
+                $content->getStateService()->publish();
+            } catch (Throwable $e) {
+                // Don't prevent the publishing of the other contents
+                Yii::error($e, 'content');
+            }
         }
     }
 

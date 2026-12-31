@@ -16,6 +16,8 @@ use humhub\modules\post\models\Post;
 use humhub\modules\space\models\Space;
 use tests\codeception\_support\HumHubDbTestCase;
 use Yii;
+use yii\base\Event;
+use yii\base\Exception;
 
 class PublishScheduledContentTest extends HumHubDbTestCase
 {
@@ -41,6 +43,26 @@ class PublishScheduledContentTest extends HumHubDbTestCase
 
         $postD = Post::findOne($postD->id);
         $this->assertEquals(Content::STATE_SCHEDULED, $postD->content->state);
+    }
+
+    public function testFailedContentDoesNotStopTheOthers()
+    {
+        $this->becomeUser('Admin');
+
+        $postA = $this->createScheduledPost('-1 hour');
+        $postB = $this->createScheduledPost('-1 hour');
+
+        $handler = function ($event) use ($postA) {
+            if ($event->sender->id === $postA->content->id) {
+                throw new Exception('Publishing failed');
+            }
+        };
+        Event::on(Content::class, Content::EVENT_BEFORE_UPDATE, $handler);
+        (new PublishScheduledContents())->run();
+        Event::off(Content::class, Content::EVENT_BEFORE_UPDATE, $handler);
+
+        $this->assertEquals(Content::STATE_SCHEDULED, Post::findOne($postA->id)->content->state);
+        $this->assertEquals(Content::STATE_PUBLISHED, Post::findOne($postB->id)->content->state);
     }
 
     private function createScheduledPost($date): Post
