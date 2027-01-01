@@ -10,6 +10,7 @@ namespace humhub\components\mail;
 
 use humhub\interfaces\MailerInterface;
 use Symfony\Component\Mime\Crypto\SMimeSigner;
+use Symfony\Component\Mime\Exception\ExceptionInterface as MimeExceptionInterface;
 use Yii;
 use yii\mail\MessageInterface;
 
@@ -64,6 +65,25 @@ class Mailer extends \yii\symfonymailer\Mailer implements MailerInterface
     private $signer = null;
 
     /**
+     * @var static|null copy of this mailer which signs the messages, see [[withSigner()]]
+     */
+    private ?self $signingMailer = null;
+
+    /**
+     * @var bool whether this is the copy which signs the messages
+     */
+    private bool $isSigningMailer = false;
+
+    /**
+     * @inheritdoc
+     */
+    public function __clone()
+    {
+        parent::__clone();
+        $this->signingMailer = null;
+    }
+
+    /**
      * @inheritDoc
      */
     public function compose($view = null, array $params = [])
@@ -71,19 +91,6 @@ class Mailer extends \yii\symfonymailer\Mailer implements MailerInterface
         $message = parent::compose($view, $params);
 
         self::ensureHumHubDefaultFromValues($message);
-
-        if ($this->signingCertificatePath !== null && $this->signingPrivateKeyPath !== null) {
-            if ($this->signer === null) {
-                $this->signer = new SMimeSigner(
-                    $this->signingCertificatePath,
-                    $this->signingPrivateKeyPath,
-                    $this->signingPrivateKeyPassphrase,
-                    $this->signingExtraCertsPath,
-                    $this->signingOptions,
-                );
-            }
-            $this->withSigner($this->signer);
-        }
 
         return $message;
     }
@@ -152,7 +159,39 @@ class Mailer extends \yii\symfonymailer\Mailer implements MailerInterface
             return true;
         }
 
-        return parent::sendMessage($message);
+        if ($this->isSigningMailer || $this->signingCertificatePath === null || $this->signingPrivateKeyPath === null) {
+            return parent::sendMessage($message);
+        }
+
+        try {
+            return $this->getSigningMailer()->sendMessage($message);
+        } catch (MimeExceptionInterface $ex) {
+            // Never send a message without the signature
+            Yii::error('Could not sign mail: ' . $ex->getMessage(), 'base');
+            return false;
+        }
+    }
+
+    /**
+     * Returns the copy of this mailer which signs the messages
+     */
+    private function getSigningMailer(): self
+    {
+        if ($this->signingMailer === null) {
+            $this->signer ??= new SMimeSigner(
+                $this->signingCertificatePath,
+                $this->signingPrivateKeyPath,
+                $this->signingPrivateKeyPassphrase,
+                $this->signingExtraCertsPath,
+                $this->signingOptions,
+            );
+
+            // withSigner() doesn't change this mailer
+            $this->signingMailer = $this->withSigner($this->signer);
+            $this->signingMailer->isSigningMailer = true;
+        }
+
+        return $this->signingMailer;
     }
 
     private function isRecipientSurpressed($email): bool
@@ -173,6 +212,8 @@ class Mailer extends \yii\symfonymailer\Mailer implements MailerInterface
      */
     public function setTransport($transport): void
     {
+        $this->signingMailer = null;
+
         try {
             parent::setTransport($transport);
         } catch (\Exception $ex) {
