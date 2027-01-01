@@ -35,7 +35,6 @@ use humhub\modules\user\models\User;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\db\ActiveQuery;
-use yii\db\Expression;
 
 /**
  * This is the model class for table "space".
@@ -285,7 +284,7 @@ class Space extends ContentContainerActiveRecord
         }
 
         if (empty($this->url)) {
-            $this->url = new Expression('NULL');
+            $this->url = null;
         }
 
         // Make sure visibility attribute is not empty

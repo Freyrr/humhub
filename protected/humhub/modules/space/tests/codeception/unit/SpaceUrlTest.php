@@ -21,6 +21,20 @@ use yii\web\Request;
  */
 class SpaceUrlTest extends HumHubDbTestCase
 {
+    public function testSpaceNameWithoutUrlCharacters()
+    {
+        $this->becomeUser('Admin');
+
+        foreach (['!!!', '???'] as $name) {
+            $space = new Space(['scenario' => Space::SCENARIO_CREATE, 'name' => $name, 'visibility' => Space::VISIBILITY_NONE]);
+            $this->assertTrue($space->save());
+
+            $this->assertNull($space->url);
+            $this->assertNull(Space::findOne(['id' => $space->id])->url);
+            $this->assertStringContainsString($space->guid, $space->createUrl());
+        }
+    }
+
     public function testUrlCannotBeUrlOfAnotherSpace()
     {
         $settings = Space::findOne(['id' => 1])->getAdvancedSettings();
