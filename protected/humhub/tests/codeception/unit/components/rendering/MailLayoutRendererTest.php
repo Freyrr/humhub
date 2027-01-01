@@ -26,6 +26,13 @@ class MailLayoutRendererTest extends HumHubDbTestCase
         $this->assertEquals('TestViewText', $renderer->renderText($viewable));
     }
 
+    public function testPlainTextIsNotCut()
+    {
+        $text = 'I <3 "R&D" &amp; it\'s 1<2';
+        $viewable = new TestViewable(['viewName' => 'parent', 'text' => $text]);
+        $this->assertEquals($text, (new MailLayoutRenderer(['parent' => true]))->renderText($viewable));
+    }
+
     public function testNonExistingTextLayout()
     {
         try {

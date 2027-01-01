@@ -38,4 +38,17 @@ class MailRendererTest extends HumHubDbTestCase
         $this->assertEquals('SpecialView', $renderer->renderText($viewable));
     }
 
+    public function testPlainTextIsNotCut()
+    {
+        $text = 'I <3 "R&D" &amp; it\'s 1<2';
+        $viewable = new TestViewable(['viewName' => 'nonExisting', 'text' => $text]);
+        $renderer = new MailRenderer([
+            'parent' => true,
+            'defaultTextView' => '@notification/views/mails/plaintext/default.php',
+        ]);
+
+        $result = $renderer->renderText($viewable, ['url' => 'http://localhost/notification/entry?id=1&cId=2']);
+        $this->assertStringContainsString($text, $result);
+        $this->assertStringContainsString('http://localhost/notification/entry?id=1&cId=2', $result);
+    }
 }

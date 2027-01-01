@@ -11,6 +11,8 @@ class TestViewable extends \yii\base\BaseObject implements \humhub\components\re
 {
     public $viewName;
 
+    public $text = 'TestViewText';
+
     public function getViewName()
     {
         return $this->viewName;
@@ -33,7 +35,7 @@ class TestViewable extends \yii\base\BaseObject implements \humhub\components\re
 
     public function text()
     {
-        return 'TestViewText';
+        return $this->text;
     }
 
 }

@@ -8,6 +8,8 @@
 
 namespace humhub\components\rendering;
 
+use humhub\helpers\Html;
+
 /**
  * MailRenderer extends the DefaultViewPathRenderer with a renderText method.
  *
@@ -49,6 +51,9 @@ class MailRenderer extends DefaultViewPathRenderer
             'defaultView' => $this->defaultTextView,
             'defaultViewPath' => $this->defaultTextViewPath,
         ]);
+
+        // The text is already plain, so it is encoded to survive strip_tags(), which cuts everything after e.g. `<3`
+        $params['text'] = Html::encode((string) $viewable->text());
 
         return html_entity_decode(strip_tags($textRenderer->render($viewable, $params)));
     }

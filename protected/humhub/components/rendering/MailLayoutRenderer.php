@@ -8,6 +8,8 @@
 
 namespace humhub\components\rendering;
 
+use humhub\helpers\Html;
+
 /**
  * MailLayoutRenderer extends the LayoutRenderer with a renderText function.
  *
@@ -39,7 +41,8 @@ class MailLayoutRenderer extends LayoutRenderer
         ]);
 
         // exclude the view only embed the viewable text to the textlayout.
-        $params['content'] = $viewable->text();
+        // It is already plain, so it is encoded to survive strip_tags(), which cuts everything after e.g. `<3`
+        $params['content'] = Html::encode((string) $viewable->text());
 
         return html_entity_decode(strip_tags($textRenderer->render($viewable, $params)));
     }
